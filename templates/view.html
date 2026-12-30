@@ -1,0 +1,38 @@
+{% extends "index.html" %}
+{% block content %}
+<h2>Find jobs</h2>
+<form class="row g-2 mb-4">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Title, skill or company"></div>
+  <div class="col-md-3"><input class="form-control" name="location" value="{{ loc }}" placeholder="Location"></div>
+  <div class="col-md-2"><select class="form-select" name="type" aria-label="Job type">
+    <option value="">All types</option>
+    {% for t in ['Full-time','Part-time','Internship'] %}
+    <option {{ 'selected' if t == jtype }}>{{ t }}</option>{% endfor %}
+  </select></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div>
+</form>
+<div class="row g-3">
+{% for j in jobs %}
+  <div class="col-md-6 rise"><div class="card job p-3 h-100">
+    <div class="d-flex justify-content-between"><h5>{{ j.title }}</h5>
+      <span class="badge align-self-start bg-{{ 'success' if j.status == 'Open' else 'secondary' }}">{{ j.status }}</span></div>
+    <p class="mb-1"><b>{{ j.company }}</b>, {{ j.location }} ({{ j.type }})</p>
+    <p class="mb-1">Salary: {{ j.salary }}<br>Skills: {{ j.skills }}</p>
+    <p>{{ j.description }}</p>
+    {% if j.id in applied %}
+      <button class="btn btn-secondary mt-auto" disabled>Applied</button>
+    {% elif j.status == 'Open' and session.role == 'Job Seeker' %}
+      <form method="post" action="{{ url_for('apply', job_id=j.id) }}" class="input-group mt-auto">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <input class="form-control" name="cover" placeholder="Short cover note">
+        <button class="btn btn-primary">Apply</button>
+      </form>
+    {% elif j.status == 'Open' and not session.uid %}
+      <a class="btn btn-outline-dark mt-auto" href="{{ url_for('login') }}">Log in to apply</a>
+    {% endif %}
+  </div></div>
+{% else %}
+  <p>No jobs match your search. Try a different skill or location.</p>
+{% endfor %}
+</div>
+{% endblock %}

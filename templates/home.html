@@ -1,0 +1,67 @@
+{% extends "index.html" %}
+{% block content %}
+<section class="hero p-4 p-md-5 d-flex align-items-center">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="content col-lg-7 rise">
+    <h1 class="display-4">Where job seekers meet employers</h1>
+    <p class="lead">Publish vacancies, apply in one click and get your interview letter as a PDF.</p>
+    <a class="btn btn-warning btn-lg me-2" href="{{ url_for('view') }}">Find jobs</a>
+    <a class="btn btn-outline-light btn-lg" href="{{ url_for('register') }}">Create account</a>
+  </div>
+</section>
+<div class="row text-center my-4 g-3">
+  {% for label, n in stats.items() %}
+  <div class="col-4"><div class="card p-3"><h2 class="mb-0">{{ n }}</h2>{{ label }}</div></div>
+  {% endfor %}
+</div>
+<h3>Latest vacancies</h3>
+<div class="row g-3">
+  {% for j in jobs %}
+  <div class="col-md-4 rise"><div class="card job p-3 h-100">
+    <h5>{{ j.title }}</h5>
+    <p class="mb-2">{{ j.company }}, {{ j.location }}<br>{{ j.salary }}</p>
+    <a href="{{ url_for('view', q=j.title) }}">View details</a>
+  </div></div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if (window.THREE) {
+  const canvas = document.getElementById('net');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true});
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, .1, 100);
+  camera.position.z = 14;
+  const group = new THREE.Group(), points = [];
+  scene.add(group);
+  for (let i = 0; i < 60; i++) {   // gold = employers, teal = seekers
+    const p = new THREE.Vector3().randomDirection().multiplyScalar(6);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 10),
+      new THREE.MeshBasicMaterial({color: i % 3 ? 0x2ec4b6 : 0xf2a900}));
+    dot.position.copy(p); group.add(dot); points.push(p);
+  }
+  const links = [];
+  points.forEach((a, i) => points.slice(i + 1).forEach(b => {
+    if (a.distanceTo(b) < 3.2) links.push(a, b);
+  }));
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links),
+    new THREE.LineBasicMaterial({color: 0x8890c0, transparent: true, opacity: .35})));
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    group.position.x = w > 800 ? 6 : 0;
+  }
+  addEventListener('resize', resize); resize();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function animate() {
+    group.rotation.y += .002; group.rotation.x += .0005;
+    renderer.render(scene, camera);
+    if (!still) requestAnimationFrame(animate);
+  })();
+}
+</script>
+{% endblock %}

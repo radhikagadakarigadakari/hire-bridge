@@ -1,0 +1,78 @@
+{% extends "index.html" %}
+{% block content %}
+<h2>Welcome, {{ session.name }}</h2>
+<div class="row g-3 mb-4">
+  <div class="col-md-5"><div class="card p-3 h-100">
+    <h5>Application status</h5><canvas id="statusChart"></canvas></div></div>
+  <div class="col-md-7"><div class="card p-3 h-100">
+    <h5>{{ 'Applications per job' if session.role == 'Employer' else 'Open jobs by type' }}</h5>
+    <canvas id="barChart"></canvas></div></div>
+</div>
+
+{% if session.role == 'Employer' %}
+<div class="card p-3 mb-4 table-responsive">
+  <h5>Your vacancies</h5>
+  <table class="table align-middle">
+    <tr><th>Title</th><th>Applications</th><th>Status</th><th></th></tr>
+    {% for j in jobs %}
+    <tr><td>{{ j.title }}</td><td>{{ j.total }}</td>
+      <td><span class="badge bg-{{ 'success' if j.status == 'Open' else 'secondary' }}">{{ j.status }}</span></td>
+      <td><form method="post" action="{{ url_for('toggle', job_id=j.id) }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="btn btn-sm btn-outline-dark">{{ 'Close job' if j.status == 'Open' else 'Reopen job' }}</button>
+      </form></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<h4>{{ 'Candidates' if session.role == 'Employer' else 'My applications' }}</h4>
+{% for a in apps %}
+<div class="card job p-3 mb-3">
+  <div class="d-flex justify-content-between flex-wrap">
+    <div><h5 class="mb-1">{{ a.title }}, {{ a.company }}</h5>
+      Applied on {{ a.applied_on }}
+      {% if session.role == 'Employer' %}
+        by <a href="{{ url_for('profile', user_id=a.user_id) }}">{{ a.name }}</a>
+        <div class="text-muted">{{ a.cover }}</div>
+      {% endif %}
+    </div>
+    <div><span class="badge bg-dark">{{ a.status }}</span>
+      {% if a.status == 'Selected' %}
+        <a class="btn btn-sm btn-warning" href="{{ url_for('letter', app_id=a.id) }}">Download interview PDF</a>
+      {% endif %}
+    </div>
+  </div>
+  {% if session.role == 'Employer' %}
+  <form method="post" action="{{ url_for('update_application', app_id=a.id) }}" class="row g-2 mt-2">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <div class="col-md-2"><select class="form-select" name="status" aria-label="Status">
+      {% for s in statuses %}<option {{ 'selected' if s == a.status }}>{{ s }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="interview_date" value="{{ a.interview_date or '' }}" aria-label="Interview date"></div>
+    <div class="col-md-2"><input class="form-control" type="time" name="interview_time" value="{{ a.interview_time or '' }}" aria-label="Interview time"></div>
+    <div class="col-md-2"><input class="form-control" name="venue" placeholder="Venue" value="{{ a.venue or '' }}"></div>
+    <div class="col-md-2"><input class="form-control" name="note" placeholder="Instructions" value="{{ a.note or '' }}"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Update</button></div>
+  </form>
+  {% elif a.status == 'Selected' %}
+    <div class="mt-2">Interview: {{ a.interview_date }} at {{ a.interview_time }}, {{ a.venue }}</div>
+  {% endif %}
+</div>
+{% else %}
+<p>No applications yet. <a href="{{ url_for('view') }}">Browse jobs</a></p>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('statusChart'), {type: 'doughnut',
+  data: {labels: {{ statuses|tojson }}, datasets: [{data: {{ status_data|tojson }},
+    backgroundColor: ['#1b2150', '#f2a900', '#0f7c7e', '#c8475d']}]}});
+new Chart(document.getElementById('barChart'), {type: 'bar',
+  data: {labels: {{ labels|tojson }}, datasets: [{label: 'Count', data: {{ values|tojson }},
+    backgroundColor: '#0f7c7e', borderRadius: 8}]},
+  options: {scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+</script>
+{% endblock %}

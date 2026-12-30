@@ -1,0 +1,17 @@
+{% extends "index.html" %}
+{% block content %}
+<div class="card p-4 mx-auto rise" style="max-width:700px">
+  <h2>{{ user.name }}</h2>
+  <p>{{ user.role }} | {{ user.email }}</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    {% for key, label in [('name','Name'),('phone','Phone'),('headline','Headline'),('skills','Skills'),
+                          ('education','Education'),('experience','Experience'),('about','About')] %}
+    <label class="form-label" for="{{ key }}">{{ label }}</label>
+    <input class="form-control mb-3" id="{{ key }}" name="{{ key }}" value="{{ user[key] }}"
+           {{ 'readonly' if not own }}>
+    {% endfor %}
+    {% if own %}<button class="btn btn-primary">Save profile</button>{% endif %}
+  </form>
+</div>
+{% endblock %}
